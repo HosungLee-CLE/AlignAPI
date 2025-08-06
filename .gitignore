@@ -1,0 +1,7 @@
+.vscode/
+.vs/
+build/
+*.py
+CMakeLists.txt
+pull-request-template.md
+git-commit-template.txt
