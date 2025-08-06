@@ -3,7 +3,7 @@
 WriteLogCallback s_writeLog = (WriteLogCallback)FakeWriteLogCallback;
 SendCameraStateCallback s_sendCameraState = NULL; // (SendCameraStateCallback)FakeSendCameraStateCallback;
 bool isFake = false;
-Engine *engine = nullptr;
+Engine *engine = new Engine();
 
 std::vector<copick3d::PointNormal> fakePointCloudTarget;
 std::vector<copick3d::PointNormal> fakePointCloudSource;
@@ -27,27 +27,11 @@ DLLAPI void SetFakeMode(bool bFake)
     }
 }
 
-DLLAPI bool SetEngineType(const char *sensor3dType)
+DLLAPI void *GetEnginePointer()
 {
     std::stringstream msg;
 
-    if (strcmp(sensor3dType, "CoPick3D") != 0 && strcmp(sensor3dType, "Offline") != 0)
-    {
-        msg << "Specified Sensor Type Invalid [" << sensor3dType << "] ";
-        WriteLog(msg, LogType::API, SeverityLevel::ERR, __func__);
-
-        msg << "Change SensorType in config file to 'CoPick3D' or 'Offline'.";
-        WriteLog(msg, LogType::SOL, SeverityLevel::INFO, __func__);
-
-        return false;
-    }
-    else
-    {
-        msg << "Sensor 3D Type  [" << sensor3dType << "] ";
-        WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-    }
-
-    engine = new Engine(sensor3dType);
+    engine = new Engine();
 
     std::stringstream versionStream;
     int major = (int)MYPROJECT_VERSION_MAJOR;
@@ -57,43 +41,43 @@ DLLAPI bool SetEngineType(const char *sensor3dType)
 
     msg << "API Version [" << versionStream.str() << "] ";
     WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-    return true;
-}
-
-DLLAPI void *GetEnginePointer()
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (engine == nullptr)
-    {
-        std::stringstream msg;
-        msg << "Engine Not Initialized GetEnginePointer Failed";
-        WriteLog(msg, LogType::API, SeverityLevel::ERR, __func__);
-
-        msg << "Requesting bug fix for 'GetEnginePointer Failed' to SW Part.";
-        WriteLog(msg, LogType::SOL, SeverityLevel::INFO, __func__);
-    }
-
     return (void *)engine;
 }
 
-DLLAPI bool DeleteEnginePointer(void *enginePointer)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
+// DLLAPI void *GetEnginePointer()
+//{
+//     WriteFunctionStartLog(LogType::API, __func__);
+//
+//     if (engine == nullptr)
+//     {
+//         std::stringstream msg;
+//         msg << "Engine Not Initialized GetEnginePointer Failed";
+//         WriteLog(msg, LogType::API, SeverityLevel::ERR, __func__);
+//
+//         msg << "Requesting bug fix for 'GetEnginePointer Failed' to SW Part.";
+//         WriteLog(msg, LogType::SOL, SeverityLevel::INFO, __func__);
+//     }
+//
+//     return (void *)engine;
+// }
 
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        Engine *engine = static_cast<Engine *>(enginePointer);
-        delete engine;
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
+// DLLAPI bool DeleteEnginePointer(void *enginePointer)
+//{
+//     WriteFunctionStartLog(LogType::API, __func__);
+//
+//     if (enginePointer == nullptr)
+//     {
+//         WriteEnginePointerNullLog(__func__);
+//         return false;
+//     }
+//     else
+//     {
+//         Engine *engine = static_cast<Engine *>(enginePointer);
+//         delete engine;
+//         WriteFunctionEndLog(LogType::API, __func__);
+//         return true;
+//     }
+// }
 
 DLLAPI char *GetEngineAPIVersion()
 {
@@ -132,1047 +116,95 @@ DLLAPI bool SetLogCallback(WriteLogCallback callback)
     }
 }
 
-DLLAPI bool SetSendCameraStateCallback(SendCameraStateCallback callback)
-{
-    std::stringstream msg;
-
-    if (callback == nullptr)
-    {
-        msg << "callback is nullptr. SET CALLBACK FAILED";
-        WriteLog(msg, LogType::API, SeverityLevel::ERR, __func__);
-
-        msg << "Requesting bug fix for 'SetSendCameraStateCallback Failed' to SW Part.";
-        WriteLog(msg, LogType::SOL, SeverityLevel::INFO, __func__);
-
-        return false;
-    }
-    else
-    {
-        s_sendCameraState = callback;
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI const char *GetBrokenCamNames(void *enginePointer)
+DLLAPI bool CheckPoseParameter(void *enginePointer, Pose7D inputPose, Pose7D &outputPose)
 {
     std::stringstream msg;
     WriteFunctionStartLog(LogType::API, __func__);
 
-    if (enginePointer == nullptr)
+    // Check input Pose
     {
-        WriteEnginePointerNullLog(__func__);
-        return nullptr;
-    }
-    else
-    {
-        WriteFunctionEndLog(LogType::API, __func__);
-        return static_cast<Engine *>(enginePointer)->GetBrokenCamNames();
-    }
-}
-
-DLLAPI bool SetCarType(void *enginePointer, int carType)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "carType: " << carType;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "carType: " << carType;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->SetCarType(carType);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool SetScanIndex(void *enginePointer, int scanIdx)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "scanIdx: " << scanIdx;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "scanIdx: " << scanIdx;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->SetScanIndex(scanIdx);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool SetCarName(void *enginePointer, int carType, const char *carName)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "carType: " << carType << ", carName: " << carName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "carType: " << carType << ", carName: " << carName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->SetCarName(carType, carName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool SetCountIndex(void *enginePointer, int countIdx)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "countIdx: " << countIdx;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "countIdx: " << countIdx;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->SetCountIndex(countIdx);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool SetEngineSettings(void *enginePointer, const EngineSettings settings)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-
-            return true;
-        }
-        else
-        {
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->SetEngineSettings(settings);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool AddRobotSettings(void *enginePointer, const char *robotName, const RobotSettings settings)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "robotName: " << robotName << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-
-            // check sum
-
-            return true;
-        }
-        else
-        {
-            msg << "robotName: " << robotName << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->AddRobotSettings(robotName, settings);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool AddCamSettings(void *enginePointer, const char *camName, const CamSettings settings)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-
-            // check sum
-
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->AddCamSettings(camName, settings);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool AddScanSettings(void *enginePointer, int carType, int scanIdx, const char *camName, const ScanSettings settings)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "carType: " << carType << ", scanIdx: " << scanIdx << ", camName: " << camName << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-
-            // check sum
-
-            return true;
-        }
-        else
-        {
-            msg << "carType: " << carType << ", scanIdx: " << scanIdx << ", camName: " << camName << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->AddScanSettings(carType, scanIdx, camName, settings);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool AddAlignerSettings(void *enginePointer, int carType, int scanIdx, const AlignerSettings settings)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "carType: " << carType << " scanIdx: " << scanIdx << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-
-            // check sum
-
-            return true;
-        }
-        else
-        {
-            msg << "carType: " << carType << " scanIdx: " << scanIdx << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->AddAlignerSettings(carType, scanIdx, settings);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool AddCountSettings(void *enginePointer, int carType, int scanIdx, const CountSettings settings)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "carType: " << carType << " scanIdx: " << scanIdx << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-
-            // check sum
-
-            return true;
-        }
-        else
-        {
-            msg << "carType: " << carType << " scanIdx: " << scanIdx << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->AddCountSettings(carType, scanIdx, settings);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool AddTwoScanGapCheckSettings(void *enginePointer, int carType, int scanIdx, const TwoScanGapCheckSettings settings)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "carType: " << carType << " scanIdx: " << scanIdx << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-
-            // check sum
-
-            return true;
-        }
-        else
-        {
-            msg << "carType: " << carType << " scanIdx: " << scanIdx << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->AddTwoScanGapCheckSettings(carType, scanIdx, settings);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool AddOneScanGapCheckSettings(void *enginePointer, int carType, int scanIdx, const OneScanGapCheckSettings settings)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "carType: " << carType << " scanIdx: " << scanIdx << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-
-            return true;
-        }
-        else
-        {
-            msg << "carType: " << carType << " scanIdx: " << scanIdx << std::endl;
-            msg << "settings: " << settings;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->AddOneScanGapCheckSettings(carType, scanIdx, settings);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool SetRobotBaseCali(void *enginePointer, const char *robotNameTo, const char *robotNameFrom, const char *caliFilePath)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "robotNameTo: " << robotNameTo << " robotNameFrom: " << robotNameFrom << " caliFilePath: " << caliFilePath;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "robotNameTo: " << robotNameTo << " robotNameFrom: " << robotNameFrom << " caliFilePath: " << caliFilePath;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        static_cast<Engine *>(enginePointer)->SetRobotBaseCali(robotNameTo, robotNameFrom, caliFilePath);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return true;
-    }
-}
-
-DLLAPI bool SetBaseFolder(void *enginePointer, const char *folderPath)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "folderPath: " << folderPath;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "folderPath: " << folderPath;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->SetBaseFolder(folderPath);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool ConnectCamAll(void *enginePointer)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            WriteFakeFunctionLog(__func__);
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->ConnectCamAll();
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool DisconnectCamAll(void *enginePointer)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            WriteFakeFunctionLog(__func__);
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->DisconnectCamAll();
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool CheckCamConnectionAll(void *enginePointer)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            WriteFakeFunctionLog(__func__);
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->CheckCamConnectionAll();
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool ConnectCam(void *enginePointer, const char *camName)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->ConnectCam(camName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool DisconnectCam(void *enginePointer, const char *camName)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->DisconnectCam(camName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool CheckCamConnection(void *enginePointer, const char *camName)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->CheckCamConnection(camName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool ApplyScanSettingsAll(void *enginePointer) // All Cam, Current CarType, ScanIdx
-{
-
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            WriteFakeFunctionLog(__func__);
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->ApplyScanSettingsAll();
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool ApplyScanSettings(void *enginePointer, const char *camName)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->ApplyScanSettings(camName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool Scan3D(void *enginePointer, const char *camName, Pose7D pose, const bool isRef, const bool save)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName << " pose: " << pose << ", isRef: " << isRef << ", save: " << save;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName << " pose: " << pose << ", isRef: " << isRef << ", save: " << save;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->Scan3D(camName, pose, isRef, save);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool GetScanData(void *enginePointer, int scanIdx, const char *camName, std::vector<copick3d::PointNormal> *&scanData)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "scanIdx: " << scanIdx << ", camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            GetFakePointCloudSource(scanData);
-            return true;
-        }
-        else
-        {
-            msg << "scanIdx: " << scanIdx << ", camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->GetScanData(scanIdx, camName, scanData);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool ResetScanDataAll(void *enginePointer)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->ResetScanDataAll();
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool ResetScanData(void *enginePointer, const char *camName)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->ResetScanData(camName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool LoadRefData(void *enginePointer, const char *camName) // current carType, scanIdx
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->LoadRefData(camName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool InfoAlinerBasePose(void *enginePointer, int scanIdx, const char *robotName, Pose7D pose)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "scanIdx: " << scanIdx << ", robotName: " << robotName << ", pose: " << pose;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "scanIdx: " << scanIdx << ", robotName: " << robotName << ", pose: " << pose;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        // Temp for estimate test
-        // It must delete when OLT or line test
-
-        // if (scanIdx == 1)
-        //{
-        //    pose = Pose7D(2565.1, -17.1809, 1026.9, -0.003922, 0.002729, -0.002014, 0);
-        //    // pose = Pose7D(0, 0, 0, 0, 0, 0, 0);
-        //}
-        // else if (scanIdx == 3)
-        //{
-        //    //
-        //    pose = Pose7D(2565.1, -17.1809, 1026.9, -0.003922, 0.002729, -0.002014, 0);
-        //    static_cast<Engine *>(enginePointer)->InfoAlinerBasePose(scanIdx, "hyundai", pose);
-        //    //
-        //
-        //    pose = Pose7D(3084.24, 3184.21, -308.482, 0.84417, -0.0332816, 90.0154, 0);
-        //}
-        // else if (scanIdx == 5)
-        //{
-        //    pose = Pose7D(3068.28, 730.046, 83.3804, 33.0382, 0.162205, 90.623, 0);
-        //}
-        ///////////////////////////////////////////////////////
-
-        bool result = static_cast<Engine *>(enginePointer)->InfoAlinerBasePose(scanIdx, robotName, pose);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool PrepareRenderData(void *enginePointer, int scanIdx, const char *camName)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "PrepareRenderDatascanIdx: " << scanIdx << " camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "PrepareRenderDatascanIdx: " << scanIdx << " camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->PrepareRenderData(scanIdx, camName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool EstimateShift(void *enginePointer, Pose7D *updatingPoses)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-    std::stringstream msg;
-    Time::Chronograph alignerTimer(true);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            GetFakePoses(updatingPoses);
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->EstimateShift(updatingPoses);
-        WriteFunctionEndLog(LogType::API, __func__);
-
-        msg << "EstimateShift Time [ms]: " << alignerTimer.Lap();
+        msg << "input Pose";
+        msg << " tx: " << inputPose.tx;
+        msg << " ty: " << inputPose.ty;
+        msg << " tz: " << inputPose.tz;
+        msg << " rx: " << inputPose.rx;
+        msg << " ry: " << inputPose.ry;
+        msg << " rz: " << inputPose.rz;
+        msg << " r7: " << inputPose.r7;
         WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-
-        if (result)
-        {
-            msg << "3D Alignment Succeed";
-            WriteLog(msg, LogType::API, SeverityLevel::INFO, __func__);
-        }
-        else
-        {
-            msg << "3D Alignment Failed";
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-        }
-        return result;
     }
+
+    // Set output Pose value
+    outputPose.tx = 1.1;
+    outputPose.ty = 2.2;
+    outputPose.tz = 3.3;
+    outputPose.rx = 4.4;
+    outputPose.ry = 5.5;
+    outputPose.rz = 6.6;
+    outputPose.r7 = 7.7;
+
+    msg << "output Pose";
+    msg << " tx: " << outputPose.tx;
+    msg << " ty: " << outputPose.ty;
+    msg << " tz: " << outputPose.tz;
+    msg << " rx: " << outputPose.rx;
+    msg << " ry: " << outputPose.ry;
+    msg << " rz: " << outputPose.rz;
+    msg << " r7: " << outputPose.r7;
+    WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
+
+    WriteFunctionEndLog(LogType::API, __func__);
+    return true;
 }
 
-DLLAPI bool ValidateAlignResult(void *enginePointer)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-    std::stringstream msg;
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->ValidateAlignResult();
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool GetAlignData(void *enginePointer, const char *camName, int scanIdx, int pointTargetType,
-                         std::vector<copick3d::PointNormal> *&pointTarget)
+DLLAPI bool CheckMatrixParameter(void *enginePointer, TransformMatrix inputMatrix, TransformMatrix &outputMatrix)
 {
     std::stringstream msg;
     WriteFunctionStartLog(LogType::API, __func__);
 
-    if (enginePointer == nullptr)
+    // Check input Matrix
     {
-        WriteEnginePointerNullLog(__func__);
-        return false;
+        msg << "input Matrix";
+        msg << inputMatrix.GetValue(0, 0) << " " << inputMatrix.GetValue(0, 1) << " " << inputMatrix.GetValue(0, 2) << " " << inputMatrix.GetValue(0, 3) << " " << std::endl;
+        msg << inputMatrix.GetValue(1, 0) << " " << inputMatrix.GetValue(1, 1) << " " << inputMatrix.GetValue(1, 2) << " " << inputMatrix.GetValue(1, 3) << " " << std::endl;
+        msg << inputMatrix.GetValue(2, 0) << " " << inputMatrix.GetValue(2, 1) << " " << inputMatrix.GetValue(2, 2) << " " << inputMatrix.GetValue(2, 3) << " " << std::endl;
+        msg << inputMatrix.GetValue(3, 0) << " " << inputMatrix.GetValue(3, 1) << " " << inputMatrix.GetValue(3, 2) << " " << inputMatrix.GetValue(3, 3) << " " << std::endl;
+        WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
     }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName << ", scanIdx: " << scanIdx;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            GetFakePointCloudTarget(pointTarget);
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName << ", scanIdx: " << scanIdx;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-        PointNormalType pointNormalType;
-        switch (pointTargetType)
-        {
-        case 0:
-            pointNormalType = PointNormalType::TARGET;
-            break;
-        case 1:
-            pointNormalType = PointNormalType::SOURCE;
-            break;
-        case 2:
-            pointNormalType = PointNormalType::SOURCE_ALIGNED;
-            break;
-        case 3:
-            pointNormalType = PointNormalType::SOURCE_ORIGIN;
-            break;
-        default:
-            msg << "Invalid pointTargetType: " << pointTargetType;
-            WriteLog(msg, LogType::API, SeverityLevel::ERR, __func__);
 
-            msg << "Requesting bug fix for 'GetAlignData Failed' to SW Part.";
-            WriteLog(msg, LogType::SOL, SeverityLevel::INFO, __func__);
+    // Set output Matrix value
+    outputMatrix.SetValue(0, 0, 1.1);
+    outputMatrix.SetValue(0, 1, 1.2);
+    outputMatrix.SetValue(0, 2, 1.3);
+    outputMatrix.SetValue(0, 3, 1.4);
 
-            return false;
-        }
+    outputMatrix.SetValue(1, 0, 2.1);
+    outputMatrix.SetValue(1, 1, 2.2);
+    outputMatrix.SetValue(1, 2, 2.3);
+    outputMatrix.SetValue(1, 3, 2.4);
 
-        bool result = static_cast<Engine *>(enginePointer)->GetAlignData(camName, scanIdx, pointNormalType, pointTarget);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
+    outputMatrix.SetValue(2, 0, 3.1);
+    outputMatrix.SetValue(2, 1, 3.2);
+    outputMatrix.SetValue(2, 2, 3.3);
+    outputMatrix.SetValue(2, 3, 3.4);
+
+    outputMatrix.SetValue(3, 0, 4.1);
+    outputMatrix.SetValue(3, 1, 4.2);
+    outputMatrix.SetValue(3, 2, 4.3);
+    outputMatrix.SetValue(3, 3, 4.4);
+
+    msg << "output Matrix";
+    msg << outputMatrix.GetValue(0, 0) << " " << outputMatrix.GetValue(0, 1) << " " << outputMatrix.GetValue(0, 2) << " " << outputMatrix.GetValue(0, 3) << " " << std::endl;
+    msg << outputMatrix.GetValue(1, 0) << " " << outputMatrix.GetValue(1, 1) << " " << outputMatrix.GetValue(1, 2) << " " << outputMatrix.GetValue(1, 3) << " " << std::endl;
+    msg << outputMatrix.GetValue(2, 0) << " " << outputMatrix.GetValue(2, 1) << " " << outputMatrix.GetValue(2, 2) << " " << outputMatrix.GetValue(2, 3) << " " << std::endl;
+    msg << outputMatrix.GetValue(3, 0) << " " << outputMatrix.GetValue(3, 1) << " " << outputMatrix.GetValue(3, 2) << " " << outputMatrix.GetValue(3, 3) << " " << std::endl;
+    WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
+
+    WriteFunctionEndLog(LogType::API, __func__);
+    return true;
 }
 
-DLLAPI bool GetAlignScore(void *enginePointer, double &score, bool &isOk)
+DLLAPI bool CheckPointCloudParameter(void *enginePointer, copick3d::PointNormalColor *inputPointCloud, int inputLength, copick3d::PointNormalColor *&outputPointCloud, int &outputLength)
 {
     std::stringstream msg;
     WriteFunctionStartLog(LogType::API, __func__);
@@ -1184,18 +216,79 @@ DLLAPI bool GetAlignScore(void *enginePointer, double &score, bool &isOk)
     }
     else
     {
-        if (isFake)
-        {
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->GetAlignScore(score, isOk);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
+        static_cast<Engine *>(enginePointer)->CheckPointCloudParameter(inputPointCloud, inputLength, outputPointCloud, outputLength);
+        return true;
     }
 }
 
-DLLAPI bool GetShiftValue(void *enginePointer, int scanIdx, const char *robotName, bool returnInstallBasePose, Pose7D &shift)
+DLLAPI bool PoseToMatrix(void *enginePointer, Pose7D pose, TransformMatrix &matrix, RotationRepresentation rep, AngleUnit unit)
+{
+    Eigen::Matrix<double, 7, 1> poseMatrix;
+    poseMatrix << pose.tx, pose.ty, pose.tz, pose.rx, pose.ry, pose.rz, pose.r7;
+
+    if (unit == AngleUnit::Degree)
+    {
+        poseMatrix(3) = pose.rx * static_cast<double>(EIGEN_PI / 180.0);
+        poseMatrix(4) = pose.ry * static_cast<double>(EIGEN_PI / 180.0);
+        poseMatrix(5) = pose.rz * static_cast<double>(EIGEN_PI / 180.0);
+    }
+
+    Eigen::Matrix<double, 4, 4> transformation = Eigen::Matrix<double, 4, 4>::Identity();
+    Eigen::Matrix<double, 3, 1> rotationVector = poseMatrix.block(3, 0, 3, 1) * 1.0;
+    Eigen::Matrix<double, 3, 3> rotationMatrix = RotationVectorToRotationMatrix(rotationVector, rep);
+
+    transformation.block(0, 0, 3, 3) = rotationMatrix * static_cast<double>(1.0);
+    transformation(0, 3) = poseMatrix(0);
+    transformation(1, 3) = poseMatrix(1);
+    transformation(2, 3) = poseMatrix(2);
+
+    matrix = EigenToTransformMatrix(transformation);
+
+    return true;
+}
+
+DLLAPI bool MatrixToPose(void *enginePointer, TransformMatrix matrix, Pose7D &pose, RotationRepresentation rep, AngleUnit unit)
+{
+    Eigen::Matrix4d transformation = TransformMatrixToEigen(matrix);
+    Eigen::Matrix3d rotationMatrix = transformation.block(0, 0, 3, 3) * 1.0;
+    Eigen::Vector3d rotationVector;
+    if (unit == AngleUnit::Degree)
+    {
+        rotationVector = RotationMatrixToRotationVector<double, false, false, false>(rotationMatrix, rep) * 180.0 / EIGEN_PI;
+    }
+    else if (unit == AngleUnit::Radian)
+    {
+        rotationVector = RotationMatrixToRotationVector<double, false, false, false>(rotationMatrix, rep);
+    }
+    else
+    {
+        return false;
+    }
+
+    pose.tx = transformation(0, 3);
+    pose.ty = transformation(1, 3);
+    pose.tz = transformation(2, 3);
+    pose.rx = rotationVector(0);
+    pose.ry = rotationVector(1);
+    pose.rz = rotationVector(2);
+
+    return true;
+}
+
+DLLAPI bool Multiplication(void *enginePointer, TransformMatrix matrixA, TransformMatrix matrixB, TransformMatrix &matrixAB)
+{
+    std::stringstream msg;
+    WriteFunctionStartLog(LogType::API, __func__);
+
+    Eigen::Matrix4d EigenMatA = TransformMatrixToEigen(matrixA);
+    Eigen::Matrix4d EigenMatB = TransformMatrixToEigen(matrixB);
+    Eigen::Matrix4d EigenMatAB = EigenMatA * EigenMatB;
+    matrixAB = EigenToTransformMatrix(EigenMatAB);
+
+    return true;
+}
+
+DLLAPI bool TransformPointCloud(void *enginePointer, copick3d::PointNormalColor *inputPointCloud, int inputLength, copick3d::PointNormalColor *&outputPointCloud, int &outputLength, TransformMatrix transformMatrix)
 {
     std::stringstream msg;
     WriteFunctionStartLog(LogType::API, __func__);
@@ -1207,26 +300,33 @@ DLLAPI bool GetShiftValue(void *enginePointer, int scanIdx, const char *robotNam
     }
     else
     {
-        if (isFake)
-        {
-            msg << "scanIdx: " << scanIdx << " robotName: " << robotName << " returnInstallBasePose: " << returnInstallBasePose;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            GetFakePoses(&shift);
-            return true;
-        }
-        else
-        {
-            msg << "scanIdx: " << scanIdx << " robotName: " << robotName << " returnInstallBasePose: " << returnInstallBasePose;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->GetShiftValue(scanIdx, robotName, returnInstallBasePose, shift);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
+        static_cast<Engine *>(enginePointer)->TransformPointCloud(inputPointCloud, inputLength, outputPointCloud, outputLength, transformMatrix);
     }
+
+    return false;
 }
 
-DLLAPI bool GetMultiplicationShiftValue(void *enginePointer, int scanIdx, const char *robotName, bool returnInstallBasePose, int bodyAlignIndex, int partAlignIndex, Pose7D &shift)
+DLLAPI bool MergePointCloud(void *enginePointer, copick3d::PointNormalColor **dataPtrList, int *dataLengthList, int listLength, copick3d::PointNormalColor *&outputPointCloud, int &outputLength)
+{
+    std::stringstream msg;
+    WriteFunctionStartLog(LogType::API, __func__);
+
+        if (enginePointer == nullptr)
+    {
+        WriteEnginePointerNullLog(__func__);
+        return false;
+    }
+    else
+    {
+        static_cast<Engine *>(enginePointer)->MergePointCloud(dataPtrList, dataLengthList, listLength, outputPointCloud, outputLength);
+    }
+
+    return false;
+}
+
+DLLAPI bool FilterPointCloud(void *enginePointer, copick3d::PointNormalColor *input, int inputLength, copick3d::PointNormalColor *&output, int &outputLength,
+                             unsigned char *validMaskBuffer, int validMaskWidth, int validMaskHeight,
+                             unsigned char *fillterMaskBuffer, int fillterMaskWidth, int fillterMaskHeight, int minDepth, int maxDepth, int samplingStep)
 {
     std::stringstream msg;
     WriteFunctionStartLog(LogType::API, __func__);
@@ -1238,32 +338,16 @@ DLLAPI bool GetMultiplicationShiftValue(void *enginePointer, int scanIdx, const 
     }
     else
     {
-        if (isFake)
-        {
-            msg << "scanIdx: " << scanIdx << " robotName: ";
-            msg << robotName << " returnInstallBasePose: " << returnInstallBasePose;
-            msg << " bodyAlignIndex: " << bodyAlignIndex << " partAlignIndex: " << partAlignIndex;
-
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            GetFakePoses(&shift);
-            return true;
-        }
-        else
-        {
-            msg << "scanIdx: " << scanIdx << " robotName: ";
-            msg << robotName << " returnInstallBasePose: " << returnInstallBasePose;
-            msg << " bodyAlignIndex: " << bodyAlignIndex << " partAlignIndex: " << partAlignIndex;
-
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->GetMultiplicationShiftValue(scanIdx, robotName, returnInstallBasePose, bodyAlignIndex, partAlignIndex, shift);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
+        static_cast<Engine *>(enginePointer)->FilterPointCloud(input, inputLength, output, outputLength, validMaskBuffer, validMaskWidth, validMaskHeight, fillterMaskBuffer, fillterMaskWidth, fillterMaskHeight, minDepth, maxDepth, samplingStep);
     }
+
+    return true;
 }
 
-DLLAPI bool SetScanDataPath(void *enginePointer, const char *path)
+DLLAPI bool EstimatePointCloudShift(void *enginePointer, copick3d::PointNormalColor *source, int sourceLength, copick3d::PointNormalColor *refer, int referLength,
+                                    TransformMatrix initialTransform, TransformMatrix &Matrix4X4, double &score,
+                                    const char *reducedOptPolicy, const char *finerOptPolicy, const char *finalOptPolicy,
+                                    int reducedMaxNumIterations, int finerMaxNumIterations, int finalMaxNumIterations)
 {
     std::stringstream msg;
     WriteFunctionStartLog(LogType::API, __func__);
@@ -1275,141 +359,12 @@ DLLAPI bool SetScanDataPath(void *enginePointer, const char *path)
     }
     else
     {
-        if (isFake)
-        {
-            msg << "path: " << path;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "path: " << path;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->SetScanDataPath(path);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
+        static_cast<Engine *>(enginePointer)->EstimatePointCloudShift(source, sourceLength, refer, referLength, initialTransform, Matrix4X4, score, reducedOptPolicy, finerOptPolicy, finalOptPolicy, reducedMaxNumIterations, finerMaxNumIterations, finalMaxNumIterations);
     }
+
+    return true;
 }
 
-DLLAPI bool SetOfflineSensorPath(void *enginePointer, const char *path)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "path: " << path;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "path: " << path;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->SetOfflineSensorPath(path);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI PointNormal GetPointNormalVectorValue(void *hVec, const int idx)
-{
-    auto vec = reinterpret_cast<std::vector<PointNormal> *>(hVec);
-    return (*vec)[idx];
-}
-
-DLLAPI int GetPointNormalVectorLength(void *hVec)
-{
-    auto vec = reinterpret_cast<std::vector<PointNormal> *>(hVec);
-    return vec->size();
-}
-
-DLLAPI int CheckDistanceToObject(void *enginePointer, const char *camName)
-{
-    std::stringstream msg;
-    WriteFunctionStartLog(LogType::API, __func__);
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::WARNING, __func__);
-            return true;
-        }
-        else
-        {
-            msg << "camName: " << camName;
-            WriteLog(msg, LogType::API, SeverityLevel::DEBUG, __func__);
-        }
-
-        int result = static_cast<Engine *>(enginePointer)->CheckDistanceToObject(camName);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool TwoScanGapCheck(void *enginePointer)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-    std::stringstream msg;
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->TwoScanGapCheck();
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool OneScanGapCheck(void *enginePointer)
-{
-    WriteFunctionStartLog(LogType::API, __func__);
-    std::stringstream msg;
-
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        if (isFake)
-        {
-            return true;
-        }
-
-        bool result = static_cast<Engine *>(enginePointer)->OneScanGapCheck();
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
 
 void FakeWriteLogCallback(const char *log, int type, int severity, const char *caller)
 {
@@ -1418,19 +373,9 @@ void FakeWriteLogCallback(const char *log, int type, int severity, const char *c
     // char *cLog = new char[size];
     // WideCharToMultiByte(CP_ACP, 0, log, -1, cLog, size, NULL, NULL);
     // file open
-    std::ofstream logFile("google_test_log.txt", std::ios::app);
 
-    if (logFile.is_open())
-    {
-        std::string time = GetCurrentMillTime();
-        // logFile << cLog << " (" << caller << ")" << " [ " << time.substr(0, 4) << ":" << time.substr(4, 2) << ":" << time.substr(6, 2) << " " << time.substr(8, 2) << ":" << time.substr(10, 2) << ":" << time.substr(12, 2) << ":" << time.substr(14, 3) << " ]" << std::endl;
-        logFile << log << " (" << caller << ")" << " [ " << time.substr(0, 4) << ":" << time.substr(4, 2) << ":" << time.substr(6, 2) << " " << time.substr(8, 2) << ":" << time.substr(10, 2) << ":" << time.substr(12, 2) << ":" << time.substr(14, 3) << " ]" << std::endl;
-        logFile.close();
-    }
-    else
-    {
-        std::cout << "FakeWriteLogCallback logFile open" << std::endl;
-    }
+    std::cout << log << std::endl;
+
     // delete[] cLog;
 }
 
@@ -1486,82 +431,3 @@ void GetFakePointCloudSourceAligned(std::vector<copick3d::PointNormal> *&pointCl
     MakePointCloud(fakePointCloudSourceAligned, -10, 10, -5, 15, 400);
     pointCloud = &fakePointCloudSourceAligned;
 }
-
-#ifdef BUILD_OMM_VALID
-
-DLLAPI bool LoadScanViewData(void *enginePointer, const char *scanDataPath, const char *dataIdx)
-{
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        bool result = static_cast<Engine *>(enginePointer)->LoadScanViewData(scanDataPath, dataIdx);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool Render2DData(void *enginePointer, bool isKungfuData, bool isApplyMask, bool isDepthMap, int channel, unsigned char *buffer, int width, int height)
-{
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        bool result = static_cast<Engine *>(enginePointer)->Render2DData(isKungfuData, isApplyMask, isDepthMap, channel, buffer, width, height);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool UpdateKungfuData(void *enginePointer, const char *scanDataPath, const char *dataIdx)
-{
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        bool result = static_cast<Engine *>(enginePointer)->UpdateKungfuData(scanDataPath, dataIdx);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool RenderPointCloud(void *enginePointer, bool isApplyMask, float *outPositions, float *outColors, int width, int height)
-{
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        bool result = static_cast<Engine *>(enginePointer)->RenderPointCloud(isApplyMask, outPositions, outColors, width, height);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-DLLAPI bool SaveKungfu(void *enginePointer, const char *scanDataPath, const char *dataIdx, unsigned char *buffer, int width, int height)
-{
-    if (enginePointer == nullptr)
-    {
-        WriteEnginePointerNullLog(__func__);
-        return false;
-    }
-    else
-    {
-        bool result = static_cast<Engine *>(enginePointer)->SaveKungfu(scanDataPath, dataIdx, buffer, width, height);
-        WriteFunctionEndLog(LogType::API, __func__);
-        return result;
-    }
-}
-
-#endif

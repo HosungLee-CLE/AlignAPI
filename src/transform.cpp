@@ -9,12 +9,6 @@ Transform::~Transform()
 {
 }
 
-void Transform::AddCamSettings(std::string camName, const CamSettings settings)
-{
-    WriteFunctionStartLog(LogType::TRS, __func__);
-    _camSettingsBuffer[camName] = settings;
-}
-
 void Transform::AddRobotSettings(std::string robotName, const RobotSettings settings)
 {
     WriteFunctionStartLog(LogType::TRS, __func__);

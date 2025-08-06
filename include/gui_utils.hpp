@@ -3,7 +3,7 @@
 
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
-#include "copick3d_api.hpp"
+// #include "copick3d_api.hpp"
 
 #include <cstdio>
 #include <iostream>
@@ -37,16 +37,6 @@ struct MaskData
     int buffer_size;
     int buffer_current_index;
     float connectivity_depth_threshold;
-};
-
-static struct OmmMaskData : public MaskData
-{
-    OmmMaskData(const cv::Mat& depth_in, const cv::Mat& texture_in)
-        : MaskData(depth_in, texture_in) 
-    {
-    }
-    std::vector<copick3d::Point> points;
-    std::vector<copick3d::Point> points_masked;
 };
 
 struct RoiData

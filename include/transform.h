@@ -10,7 +10,6 @@ public:
     Transform(std::string name);
     ~Transform();
 
-    void AddCamSettings(std::string camName, const CamSettings settings);
     void AddRobotSettings(std::string robotName, const RobotSettings settings);
     void ResetSettings();
 

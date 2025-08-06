@@ -43,6 +43,28 @@ std::ostream &operator<<(std::ostream &os, const Pose7D &pose)
     return os;
 }
 
+double TransformMatrix::GetValue(int row, int col)
+{
+    if (row < 0 || row >= 4 || col < 0 || col >= 4)
+    {
+        throw std::out_of_range("Index out of range (0~3 allowed).");
+    }
+
+    return data[row][col];
+}
+
+bool TransformMatrix::SetValue(int row, int col, double Value)
+{
+    if (row < 0 || row >= 4 || col < 0 || col >= 4)
+    {
+        throw std::out_of_range("Index out of range (0~3 allowed).");
+        return false;
+    }
+
+    data[row][col] = Value;
+    return true;
+}
+
 std::string GetCurrentMillTime()
 {
     const auto now = std::chrono::system_clock::now();
@@ -311,56 +333,48 @@ bool ValidatePathPrintable(const std::string &path)
     return true;
 }
 
-void SendCameraState(const char *state_yaml, const CamState &state)
+Eigen::Matrix4d TransformMatrixToEigen(TransformMatrix matrix)
 {
-    // wchar_t wMsg[MAX_PATH];
-    // mbstowcs(wMsg, state_yaml, MAX_PATH);
-
-    if (s_sendCameraState != nullptr)
+    Eigen::Matrix4d outMatrix;
+    for (int row = 0; row < 4; row++)
     {
-        s_sendCameraState(state_yaml);
+        for (int col = 0; col < 4; col++)
+        {
+            outMatrix(row, col) = matrix.GetValue(row, col);
+        }
     }
 
-    SeverityLevel level;
-    switch (state)
-    {
-    case CamState::ACTIVE:
-        level = SeverityLevel::INFO;
-        break;
-    case CamState::ERR:
-        level = SeverityLevel::WARNING;
-        break;
-    case CamState::UNKNOWN:
-        level = SeverityLevel::ERR;
-        break;
-    default:
-        level = SeverityLevel::ERR;
-        break;
-    }
-
-    WriteLog(state_yaml, LogType::S3D, level, __func__);
+    return outMatrix;
 }
 
-void SendCameraState(const std::string &serial, const CamState &state)
+TransformMatrix EigenToTransformMatrix(Eigen::Matrix4d matrix)
 {
-    std::string message = serial;
-    switch (state)
+    TransformMatrix outMatrix;
+
+    for (int row = 0; row < 4; row++)
     {
-    case CamState::ACTIVE:
-        message += ": active";
-        break;
-
-    case CamState::ERR:
-        message += ": error";
-        break;
-
-    case CamState::UNKNOWN:
-        message += ": unknown";
-        break;
-
-    default:
-        break;
+        for (int col = 0; col < 4; col++)
+        {
+            outMatrix.SetValue(row, col, matrix(row, col));
+        }
     }
 
-    SendCameraState(message.c_str(), state);
+    return outMatrix;
+}
+
+bool SplitOptPolicy(std::string optPolicyChar, std::vector<double> &optPolicyVector)
+{
+    std::vector<std::string> optPolicyString = copick3d::split(optPolicyChar, ' ');
+
+    for (size_t i = 0; i < optPolicyString.size(); i++)
+    {
+        optPolicyVector.push_back(std::stod(optPolicyString[i]));
+    }
+
+    if (optPolicyVector.empty())
+    {
+        return false;
+    }
+
+    return true;
 }
